@@ -168,6 +168,12 @@ button:focus-visible, input:focus-visible {
   overflow: hidden;
 }
 
+/* Evita mostrar a aba de envio antes de confirmar se o período está aberto. */
+.form-shell:not(.periodo-verificado) .tabs,
+.form-shell:not(.periodo-verificado) .panel {
+  visibility: hidden;
+}
+
 /* Tabs */
 .tabs {
   display: flex;
@@ -784,12 +790,21 @@ O prazo para envio dos capítulos foi prorrogado. Envie o trabalho conforme o mo
 
 <script>
 /* SUBSTITUA PELA URL /exec DO NOVO DEPLOY. NUNCA USE A URL DO FORMULÁRIO ANTIGO. */
-const API_URL='https://script.google.com/macros/s/AKfycbzm9Abisr2S_KLN4LTXAjtxCv4DwwcVbwLpO9VfF1GcJ08DdSlwg-GWHieUfWLjdLsH/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbxMGeHYK4YMiHbVPuinIfW1xTz4x32oTn-aXIcTYjF3BWgnO1ra1FcXThmj3WIzHjqL/exec';
 const MAX_MB=5,MAX_AUTORES=6;
-let reqId=null,enviando=false;
+let reqId=null,enviando=false,periodoEncerrado=false;
 function $(id){return document.getElementById(id)}
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;',"'":'&#39;'}[c]))}
-function aba(id){for(const name of ['enviar','consultar']){$('panel-'+name).classList.toggle('active',name===id);$('tab-'+name).classList.toggle('active',name===id)}}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function aba(id){
+  // Depois do encerramento, o portal permanece direcionado ao acompanhamento.
+  if(periodoEncerrado && id==='enviar') id='consultar';
+  for(const name of ['enviar','consultar']){
+    const ativo=name===id;
+    $('panel-'+name).classList.toggle('active',ativo);
+    $('tab-'+name).classList.toggle('active',ativo);
+    $('tab-'+name).setAttribute('aria-selected',ativo?'true':'false');
+  }
+}
 function mensagem(id,kind,msg){const e=$(id);e.className='msg show '+kind;e.textContent=msg}
 function ocultar(id){$(id).className='msg'}
 
@@ -841,10 +856,44 @@ async function api(obj,tries=1){
   }throw last||Error('Falha na comunicação.');
 }
 async function carregarPeriodo(){
-  try{const d=await api({action:'obterConfiguracoes'});if(!d.sucesso)throw Error(d.erro);
-    const aberto=d.submissoes.estado==='aberto';$('form-envio').style.display=aberto?'block':'none';
-    mensagem('periodo',aberto?'ok':'err',aberto?'Período de submissões aberto.':'O período de submissões está '+(d.submissoes.estado==='encerrado'?'encerrado.':'aguardando abertura.'));
-  }catch(e){$('form-envio').style.display='none';mensagem('periodo','err','Não foi possível verificar o prazo: '+e.message)}
+  const shell=document.querySelector('.form-shell');
+  try{
+    const d=await api({action:'obterConfiguracoes'});
+    if(!d.sucesso)throw Error(d.erro);
+
+    const estado=d.submissoes.estado;
+    const aberto=estado==='aberto';
+    periodoEncerrado=estado==='encerrado';
+    $('form-envio').style.display=aberto?'block':'none';
+
+    if(periodoEncerrado){
+      // Com as submissões encerradas, a primeira e única área disponível
+      // passa a ser a Área de Acompanhamento.
+      $('tab-enviar').style.display='none';
+      $('panel-enviar').classList.remove('active');
+      aba('consultar');
+      $('panel-consultar').querySelector('.section-kicker').textContent='ÁREA DE ACOMPANHAMENTO';
+      $('panel-consultar').querySelector('h2').textContent='Acompanhe seu capítulo';
+    }else{
+      $('tab-enviar').style.display='';
+      aba('enviar');
+    }
+
+    mensagem('periodo',aberto?'ok':'err',
+      aberto
+        ?'Período de submissões aberto.'
+        :estado==='encerrado'
+          ?'O período de submissões foi encerrado. Utilize esta área para acompanhar o andamento do seu capítulo e enviar uma versão corrigida, caso haja autorização.'
+          :'O período de submissões está aguardando abertura.');
+    shell.classList.add('periodo-verificado');
+  }catch(e){
+    $('form-envio').style.display='none';
+    mensagem('periodo','err','Não foi possível verificar o prazo: '+e.message);
+    // Mesmo sem conseguir consultar as configurações, libera a interface
+    // de acompanhamento para que o autor possa consultar sua submissão.
+    aba('consultar');
+    shell.classList.add('periodo-verificado');
+  }
 }
 $('form-envio').addEventListener('submit',async e=>{
   e.preventDefault();if(enviando)return;
