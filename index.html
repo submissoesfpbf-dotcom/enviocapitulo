@@ -790,7 +790,7 @@ Envie o trabalho conforme o modelo e as normas editoriais. A publicação defini
 
 <script>
 /* SUBSTITUA PELA URL /exec DO NOVO DEPLOY. NUNCA USE A URL DO FORMULÁRIO ANTIGO. */
-const API_URL='https://script.google.com/macros/s/AKfycbyhi6Cl4idAb5DxR4BSd2HwL_1-0eyCbxH2FV-cvHVnglwZ4SgkrvRn4mEHbijhgiZP/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbyumihZpi2ah6j6bceVcgZN8CsFoMw8lCJfOQque2y0B2MjQ7VHxSTk5xSjdHX1Jhn4/exec';
 let MAX_MB=5;
 const MAX_AUTORES=6;
 let reqId=null,enviando=false,periodoEncerrado=false;
@@ -863,6 +863,8 @@ async function carregarPeriodo(){
     if(!d.sucesso)throw Error(d.erro);
 
     const estado=d.submissoes.estado;
+        MAX_MB=d.maxMB;
+    document.querySelectorAll('.max-mb').forEach(e=>e.textContent=MAX_MB);
         $('prazo-texto').textContent='Prazo para envio: '+new Date(d.submissoes.fim).toLocaleString('pt-BR',{timeZone:'America/Fortaleza',dateStyle:'long',timeStyle:'short'})+' (horário de Brasília).';
     const aberto=estado==='aberto';
     periodoEncerrado=estado==='encerrado';
