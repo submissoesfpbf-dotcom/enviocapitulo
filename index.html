@@ -791,7 +791,8 @@ Envie o trabalho conforme o modelo e as normas editoriais. A publicação defini
 <script>
 /* SUBSTITUA PELA URL /exec DO NOVO DEPLOY. NUNCA USE A URL DO FORMULÁRIO ANTIGO. */
 const API_URL='https://script.google.com/macros/s/AKfycbyhi6Cl4idAb5DxR4BSd2HwL_1-0eyCbxH2FV-cvHVnglwZ4SgkrvRn4mEHbijhgiZP/exec';
-const MAX_MB=5,MAX_AUTORES=6;
+let MAX_MB=5;
+const MAX_AUTORES=6;
 let reqId=null,enviando=false,periodoEncerrado=false;
 function $(id){return document.getElementById(id)}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
